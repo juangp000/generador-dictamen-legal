@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Dictamen Legal - Copextel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #1a4d7a;
+            --primary-dark: #0f3556;
+            --accent: #d4af37;
+            --accent-light: #e8c96f;
+            --bg-paper: #faf8f3;
+            --bg-form: #ffffff;
+            --text-dark: #1a1a1a;
+            --text-mid: #4a4a4a;
+            --text-light: #7a7a7a;
+            --border: #d4cfc4;
+            --border-light: #e8e5df;
+            --success: #2d6a4f;
+            --error: #c1121f;
+            --shadow-sm: 0 2px 8px rgba(26, 77, 122, 0.08);
+            --shadow-md: 0 4px 16px rgba(26, 77, 122, 0.12);
+            --shadow-lg: 0 8px 32px rgba(26, 77, 122, 0.16);
+        }
+        
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: linear-gradient(135deg, #f5f1e8 0%, #e8e3d8 100%);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header mejorado */
+        .header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+            color: white;
+            padding: 2rem 3rem;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 4px solid var(--accent);
+        }
+        
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left h1 {
+            font-family: 'Crimson Pro', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.5px;
+        }
+        
+        .header-left p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        /* Main content */
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 580px 1fr;
+            max-width: 1800px;
+            margin: 0 auto;
+            width: 100%;
+            gap: 0;
+            box-shadow: var(--shadow-lg);
+            background: white;
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        /* Panel de formulario mejorado */
+        .form-panel {
+            background: var(--bg-form);
+            padding: 2.5rem;
+            overflow-y: auto;
+            max-height: calc(100vh - 180px);
+            border-right: 1px solid var(--border-light);
+        }
+        
+        .form-panel::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        .form-panel::-webkit-scrollbar-track {
+            background: var(--bg-paper);
+        }
+        
+        .form-panel::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 5px;
+        }
+        
+        .form-panel::-webkit-scrollbar-thumb:hover {
+            background: var(--text-light);
+        }
+        
+        /* Preview panel mejorado */
+        .preview-panel {
+            background: var(--bg-paper);
+            padding: 3rem;
+            overflow-y: auto;
+            max-height: calc(100vh - 180px);
+        }
+        
+        .preview-panel::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        .preview-panel::-webkit-scrollbar-track {
+            background: #f0ebe0;
+        }
+        
+        .preview-panel::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 5px;
+        }
+        
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .preview-header h2 {
+            font-family: 'Crimson Pro', serif;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+        
+        .zoom-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--text-mid);
+            transition: all 0.2s;
+        }
+        
+        .zoom-btn:hover {
+            background: var(--bg-paper);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        
+        .zoom-level {
+            font-size: 0.9rem;
+            color: var(--text-mid);
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        /* Secciones del formulario */
+        .form-section {
+            background: white;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s;
+        }
+        
+        .form-section:hover {
+            border-color: var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border-light);
+        }
+        
+        .section-header h3 {
+            font-family: 'Crimson Pro', serif;
+            color: var(--primary);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .section-icon {
+            font-size: 1.3rem;
+        }
+        
+        /* Campos de formulario mejorados */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-light);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-family: 'Work Sans', sans-serif;
+            transition: all 0.2s;
+            background: white;
+            color: var(--text-dark);
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 77, 122, 0.1);
+        }
+        
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+        
+        /* Lista dinámica mejorada */
+        .dynamic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .list-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.75rem;
+            align-items: start;
+            padding: 0.75rem;
+            background: var(--bg-paper);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .list-item:hover {
+            background: white;
+            border-color: var(--border);
+        }
+        
+        .list-item input,
+        .list-item textarea {
+            border: 1px solid var(--border-light);
+            background: white;
+        }
+        
+        .list-item textarea {
+            min-height: 70px;
+        }
+        
+        .btn-remove {
+            width: 36px;
+            height: 36px;
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .btn-remove:hover {
+            background: #a00f1c;
+            transform: scale(1.05);
+        }
+        
+        .btn-add {
+            width: 100%;
+            padding: 0.75rem;
+            background: white;
+            color: var(--primary);
+            border: 2px dashed var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        
+        .btn-add:hover {
+            background: var(--bg-paper);
+            border-color: var(--primary);
+            border-style: solid;
+        }
+        
+        /* Botones principales */
+        .btn-primary {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            font-family: 'Work Sans', sans-serif;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            padding: 0.75rem 1.5rem;
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        /* Vista previa del documento */
+        .document-preview {
+            background: white;
+            padding: 60px;
+            box-shadow: var(--shadow-lg);
+            border-radius: 4px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            min-height: 1100px;
+            transition: transform 0.3s;
+            transform-origin: top center;
+        }
+        
+        .doc-header-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .doc-header-table td {
+            padding: 8px;
+            vertical-align: middle;
+            border: 1px solid #333;
+        }
+        
+        .doc-logo-cell {
+            width: 80px;
+            text-align: center;
+            background: var(--bg-paper);
+        }
+        
+        .doc-logo-placeholder {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin: 0 auto;
+        }
+        
+        .doc-title-cell {
+            text-align: center;
+            font-weight: bold;
+            font-size: 10pt;
+            line-height: 1.4;
+        }
+        
+        .doc-number-cell {
+            width: 180px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 10pt;
+        }
+        
+        .doc-main-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 12pt;
+            margin: 30px 0;
+            text-transform: uppercase;
+            line-height: 1.4;
+        }
+        
+        .doc-section-title {
+            text-align: center;
+            font-weight: bold;
+            margin: 25px 0 15px 0;
+            text-decoration: underline;
+            font-size: 11pt;
+        }
+        
+        .doc-content {
+            text-align: justify;
+            margin-bottom: 15px;
+            text-indent: 0;
+        }
+        
+        .doc-list {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+        
+        .doc-list-item {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+        
+        .doc-signature {
+            margin-top: 60px;
+            text-align: center;
+        }
+        
+        .doc-signature-line {
+            border-top: 1px solid black;
+            width: 250px;
+            margin: 60px auto 15px;
+        }
+        
+        /* Notificaciones */
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            border-left: 4px solid var(--success);
+        }
+        
+        .notification.error {
+            border-left-color: var(--error);
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+        
+        .notification.hiding {
+            animation: slideOut 0.3s ease-in;
+        }
+        
+        /* Indicador de progreso */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            transition: width 0.3s ease;
+            z-index: 1001;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .main-content {
+                grid-template-columns: 500px 1fr;
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .preview-panel {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 1.5rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+            
+            .form-panel {
+                padding: 1.5rem;
+            }
+            
+            .document-preview {
+                padding: 40px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script>
+        // Componente principal
+        class DictamenApp {
+            constructor() {
+                this.state = {
+                    dictamenNo: '',
+                    fecha: new Date().toISOString().split('T')[0],
+                    nombreTrabajador: '',
+                    hechosConsulta: '',
+                    documentosConsultados: [
+                        'Propuesta de contrato de SERVICIOS TECNICOS',
+                        'Disposiciones normativas asociada al tema revisado.'
+                    ],
+                    normativas: [
+                        'Decreto Ley No. 304/2012 del Consejo de Estado',
+                        'Decreto Ley 310/2012 del Consejo de Ministros.',
+                        'Resolución No. 60/2011 de la CGR'
+                    ],
+                    consideraciones: [],
+                    observaciones: [],
+                    accionesRealizadas: [
+                        'Se procedió a la revisión de los extremos legales de la propuesta contractual',
+                        'Revisión de las disposiciones legales vinculadas al tema y procedimiento interno de la Corporación.'
+                    ],
+                    fundamentosLegales: [
+                        'Resolución 183/2020 del Banco Central de Cuba "Normas bancarias para cobros y pagos"',
+                        'Decreto Ley 304/2012 "De la contratación económica" de 1ro de noviembre de 2012.',
+                        'Decreto 310/2012 "De los tipos de contratos" de 17 de diciembre de 2012.',
+                        'Ley 59/1987, Código Civil de 16 de julio de 1987.',
+                        'Ley 141 del 2021 Código de Procesos.',
+                        'Decreto Ley 349/2018.'
+                    ],
+                    conclusiones: '',
+                    recomendaciones: [],
+                    lugarFecha: 'Santiago de Cuba',
+                    nombreJurista: '',
+                    cargoJurista: 'Jurista',
+                    zoom: 1
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.render();
+                this.attachEventListeners();
+                this.loadFromLocalStorage();
+            }
+            
+            setState(updates) {
+                this.state = { ...this.state, ...updates };
+                this.render();
+                this.saveToLocalStorage();
+            }
+            
+            saveToLocalStorage() {
+                try {
+                    localStorage.setItem('dictamenData', JSON.stringify(this.state));
+                } catch (e) {
+                    console.error('Error guardando datos:', e);
+                }
+            }
+            
+            loadFromLocalStorage() {
+                try {
+                    const saved = localStorage.getItem('dictamenData');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        this.state = { ...this.state, ...data };
+                        this.render();
+                    }
+                } catch (e) {
+                    console.error('Error cargando datos:', e);
+                }
+            }
+            
+            clearForm() {
+                if (confirm('¿Está seguro que desea limpiar todos los campos?')) {
+                    this.state = {
+                        dictamenNo: '',
+                        fecha: new Date().toISOString().split('T')[0],
+                        nombreTrabajador: '',
+                        hechosConsulta: '',
+                        documentosConsultados: [''],
+                        normativas: [''],
+                        consideraciones: [],
+                        observaciones: [],
+                        accionesRealizadas: [''],
+                        fundamentosLegales: [''],
+                        conclusiones: '',
+                        recomendaciones: [],
+                        lugarFecha: 'Santiago de Cuba',
+                        nombreJurista: '',
+                        cargoJurista: 'Jurista',
+                        zoom: 1
+                    };
+                    localStorage.removeItem('dictamenData');
+                    this.render();
+                    this.showNotification('Formulario limpiado correctamente', 'success');
+                }
+            }
+            
+            showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.innerHTML = `
+                    <span style="font-size: 1.5rem;">${type === 'success' ? '✓' : '✕'}</span>
+                    <span>${message}</span>
+                `;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.add('hiding');
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+            
+            generatePDF() {
+                const progressBar = document.createElement('div');
+                progressBar.className = 'progress-bar';
+                document.body.appendChild(progressBar);
+                
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += 10;
+                    progressBar.style.width = progress + '%';
+                    if (progress >= 90) clearInterval(interval);
+                }, 100);
+                
+                setTimeout(() => {
+                    try {
+                        const { jsPDF } = window.jspdf;
+                        const doc = new jsPDF('p', 'mm', 'letter');
+                        
+                        const pageWidth = doc.internal.pageSize.getWidth();
+                        const pageHeight = doc.internal.pageSize.getHeight();
+                        const margin = 25;
+                        const maxWidth = pageWidth - (margin * 2);
+                        let y = 20;
+                        
+                        // Función para verificar espacio y agregar página
+                        const checkSpace = (needed = 20) => {
+                            if (y > pageHeight - needed) {
+                                doc.addPage();
+                                y = margin;
+                                return true;
+                            }
+                            return false;
+                        };
+                        
+                        // Encabezado con tabla
+                        doc.setLineWidth(0.5);
+                        doc.rect(margin, y, pageWidth - (margin * 2), 20);
+                        
+                        // División vertical
+                        doc.line(margin + 25, y, margin + 25, y + 20);
+                        doc.line(pageWidth - margin - 50, y, pageWidth - margin - 50, y + 20);
+                        
+                        // Logo
+                        doc.setFontSize(8);
+                        doc.setFont('helvetica', 'bold');
+                        doc.text('LOGO', margin + 12.5, y + 12, { align: 'center' });
+                        
+                        // Título central
+                        doc.setFontSize(9);
+                        const centerX = (margin + 25 + pageWidth - margin - 50) / 2;
+                        doc.text('FILIAL COPEXTEL, SANTIAGO DE CUBA S.A.', centerX, y + 8, { align: 'center' });
+                        doc.text('OFICINA ASESORIA JURÍDICA', centerX, y + 14, { align: 'center' });
+                        
+                        // Número de dictamen
+                        doc.text(`DICTAMEN LEGAL No ${this.state.dictamenNo}/2024`, pageWidth - margin - 25, y + 11, { align: 'center' });
+                        
+                        y += 30;
+                        
+                        // Título principal
+                        doc.setFontSize(11);
+                        doc.setFont('helvetica', 'bold');
+                        const mainTitle = `DICTAMEN LEGAL AL PROYECTO DE CONTRATO DE SERVICIOS TECNICOS CON EL TRABAJADOR POR CUENTA PROPIA ${this.state.nombreTrabajador.toUpperCase()}`;
+                        const titleLines = doc.splitTextToSize(mainTitle, maxWidth);
+                        titleLines.forEach(line => {
+                            checkSpace();
+                            doc.text(line, pageWidth / 2, y, { align: 'center' });
+                            y += 6;
+                        });
+                        
+                        y += 8;
+                        
+                        // Función para agregar secciones
+                        const addSection = (title, content, isList = false) => {
+                            checkSpace(25);
+                            
+                            doc.setFontSize(10);
+                            doc.setFont('helvetica', 'bold');
+                            doc.text(title, pageWidth / 2, y, { align: 'center' });
+                            y += 8;
+                            
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(10);
+                            
+                            if (isList && Array.isArray(content)) {
+                                content.forEach(item => {
+                                    if (item.trim()) {
+                                        checkSpace(15);
+                                        const lines = doc.splitTextToSize(`• ${item}`, maxWidth - 5);
+                                        lines.forEach(line => {
+                                            doc.text(line, margin + 3, y);
+                                            y += 5;
+                                        });
+                                    }
+                                });
+                            } else if (Array.isArray(content)) {
+                                content.forEach(item => {
+                                    if (item.trim()) {
+                                        checkSpace(15);
+                                        const lines = doc.splitTextToSize(item, maxWidth);
+                                        lines.forEach(line => {
+                                            doc.text(line, margin, y, { align: 'justify' });
+                                            y += 5;
+                                        });
+                                        y += 2;
+                                    }
+                                });
+                            } else if (content) {
+                                const lines = doc.splitTextToSize(content, maxWidth);
+                                lines.forEach(line => {
+                                    checkSpace();
+                                    doc.text(line, margin, y, { align: 'justify' });
+                                    y += 5;
+                                });
+                            }
+                            
+                            y += 5;
+                        };
+                        
+                        // Contenido del documento
+                        if (this.state.hechosConsulta) {
+                            addSection('HECHOS EN CONSULTA', this.state.hechosConsulta);
+                        }
+                        
+                        if (this.state.documentosConsultados.some(d => d.trim())) {
+                            addSection('DOCUMENTOS CONSULTADOS', this.state.documentosConsultados, true);
+                        }
+                        
+                        if (this.state.normativas.some(n => n.trim())) {
+                            this.state.normativas.forEach(norma => {
+                                if (norma.trim()) {
+                                    checkSpace();
+                                    const lines = doc.splitTextToSize(`  ${norma}`, maxWidth - 5);
+                                    lines.forEach(line => {
+                                        doc.text(line, margin + 5, y);
+                                        y += 5;
+                                    });
+                                }
+                            });
+                            y += 5;
+                        }
+                        
+                        if (this.state.consideraciones.some(c => c.trim())) {
+                            addSection('CONSIDERACIONES', this.state.consideraciones);
+                        }
+                        
+                        if (this.state.observaciones.some(o => o.trim())) {
+                            this.state.observaciones.forEach(obs => {
+                                if (obs.trim()) {
+                                    checkSpace();
+                                    const lines = doc.splitTextToSize(obs, maxWidth);
+                                    lines.forEach(line => {
+                                        doc.text(line, margin, y, { align: 'justify' });
+                                        y += 5;
+                                    });
+                                    y += 2;
+                                }
+                            });
+                            y += 5;
+                        }
+                        
+                        if (this.state.accionesRealizadas.some(a => a.trim())) {
+                            addSection('ACCIONES REALIZADAS', this.state.accionesRealizadas, true);
+                        }
+                        
+                        if (this.state.fundamentosLegales.some(f => f.trim())) {
+                            addSection('FUNDAMENTOS LEGALES', this.state.fundamentosLegales, true);
+                        }
+                        
+                        if (this.state.conclusiones) {
+                            addSection('CONCLUSIONES', this.state.conclusiones);
+                        }
+                        
+                        if (this.state.recomendaciones.some(r => r.trim())) {
+                            addSection('RECOMENDACIONES', this.state.recomendaciones);
+                        }
+                        
+                        // Fecha y firma
+                        checkSpace(50);
+                        y += 10;
+                        
+                        const fecha = new Date(this.state.fecha);
+                        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                        const fechaTexto = `Dada en ${this.state.lugarFecha}, a los ${fecha.getDate()} días del mes de ${meses[fecha.getMonth()]} de ${fecha.getFullYear()}. Año ${fecha.getFullYear() - 1959} de la Revolución.`;
+                        
+                        const fechaLines = doc.splitTextToSize(fechaTexto, maxWidth);
+                        fechaLines.forEach(line => {
+                            doc.text(line, margin, y);
+                            y += 5;
+                        });
+                        
+                        y += 25;
+                        
+                        // Línea de firma
+                        doc.line(pageWidth / 2 - 40, y, pageWidth / 2 + 40, y);
+                        y += 7;
+                        
+                        doc.setFont('helvetica', 'normal');
+                        doc.text(this.state.nombreJurista || '[Nombre del Jurista]', pageWidth / 2, y, { align: 'center' });
+                        y += 5;
+                        doc.text(this.state.cargoJurista, pageWidth / 2, y, { align: 'center' });
+                        y += 5;
+                        doc.text('Filial Copextel Santiago de Cuba S.A', pageWidth / 2, y, { align: 'center' });
+                        y += 5;
+                        doc.text('Corporación COPEXTEL, Sociedad Anónima', pageWidth / 2, y, { align: 'center' });
+                        
+                        // Guardar PDF
+                        const filename = `Dictamen_Legal_${this.state.dictamenNo}_${this.state.nombreTrabajador.replace(/\s+/g, '_')}.pdf`;
+                        doc.save(filename);
+                        
+                        progressBar.style.width = '100%';
+                        setTimeout(() => {
+                            progressBar.remove();
+                            this.showNotification('PDF generado exitosamente', 'success');
+                        }, 300);
+                        
+                    } catch (error) {
+                        console.error('Error generando PDF:', error);
+                        progressBar.remove();
+                        this.showNotification('Error al generar el PDF', 'error');
+                    }
+                }, 1000);
+            }
+            
+            render() {
+                const root = document.getElementById('root');
+                root.innerHTML = `
+                    <div class="app-container">
+                        <header class="header">
+                            <div class="header-content">
+                                <div class="header-left">
+                                    <h1>Generador de Dictamen Legal</h1>
+                                    <p>Filial Copextel Santiago de Cuba - Oficina Asesoría Jurídica</p>
+                                </div>
+                                <div class="header-actions">
+                                    <button class="btn-secondary" onclick="app.clearForm()">
+                                        🗑️ Limpiar
+                                    </button>
+                                    <button class="btn-secondary" onclick="app.generatePDF()">
+                                        📄 Generar PDF
+                                    </button>
+                                </div>
+                            </div>
+                        </header>
+                        
+                        <main class="main-content">
+                            <div class="form-panel">
+                                ${this.renderFormSections()}
+                                <button class="btn-primary" onclick="app.generatePDF()">
+                                    📄 Generar Documento PDF
+                                </button>
+                            </div>
+                            
+                            <div class="preview-panel">
+                                <div class="preview-header">
+                                    <h2>Vista Previa</h2>
+                                    <div class="zoom-controls">
+                                        <button class="zoom-btn" onclick="app.zoomOut()">−</button>
+                                        <span class="zoom-level">${Math.round(this.state.zoom * 100)}%</span>
+                                        <button class="zoom-btn" onclick="app.zoomIn()">+</button>
+                                    </div>
+                                </div>
+                                ${this.renderPreview()}
+                            </div>
+                        </main>
+                    </div>
+                `;
+                
+                // Aplicar zoom
+                const preview = document.querySelector('.document-preview');
+                if (preview) {
+                    preview.style.transform = `scale(${this.state.zoom})`;
+                }
+            }
+            
+            zoomIn() {
+                if (this.state.zoom < 1.5) {
+                    this.setState({ zoom: Math.min(1.5, this.state.zoom + 0.1) });
+                }
+            }
+            
+            zoomOut() {
+                if (this.state.zoom > 0.5) {
+                    this.setState({ zoom: Math.max(0.5, this.state.zoom - 0.1) });
+                }
+            }
+            
+            renderFormSections() {
+                return `
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>📋 Información General</h3>
+                            <span class="section-icon">📋</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Número de Dictamen</label>
+                            <input type="text" id="dictamenNo" value="${this.state.dictamenNo}" placeholder="Ej: 001">
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha</label>
+                            <input type="date" id="fecha" value="${this.state.fecha}">
+                        </div>
+                        <div class="form-group">
+                            <label>Nombre del Trabajador por Cuenta Propia</label>
+                            <input type="text" id="nombreTrabajador" value="${this.state.nombreTrabajador}" placeholder="Nombre completo">
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>📝 Hechos en Consulta</h3>
+                            <span class="section-icon">📝</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Descripción de los hechos</label>
+                            <textarea id="hechosConsulta" placeholder="Describa los hechos que motivan la consulta...">${this.state.hechosConsulta}</textarea>
+                        </div>
+                    </div>
+                    
+                    ${this.renderDynamicSection('documentosConsultados', '📄 Documentos Consultados', '📄')}
+                    ${this.renderDynamicSection('normativas', '⚖️ Normativas', '⚖️')}
+                    ${this.renderDynamicSection('consideraciones', '💭 Consideraciones', '💭', true)}
+                    ${this.renderDynamicSection('observaciones', '👁️ Observaciones', '👁️', true)}
+                    ${this.renderDynamicSection('accionesRealizadas', '✓ Acciones Realizadas', '✓')}
+                    ${this.renderDynamicSection('fundamentosLegales', '📚 Fundamentos Legales', '📚')}
+                    
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>✅ Conclusiones</h3>
+                            <span class="section-icon">✅</span>
+                        </div>
+                        <div class="form-group">
+                            <textarea id="conclusiones" placeholder="Escriba las conclusiones del dictamen...">${this.state.conclusiones}</textarea>
+                        </div>
+                    </div>
+                    
+                    ${this.renderDynamicSection('recomendaciones', '💡 Recomendaciones', '💡', true)}
+                    
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>✍️ Firma</h3>
+                            <span class="section-icon">✍️</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Lugar</label>
+                            <input type="text" id="lugarFecha" value="${this.state.lugarFecha}">
+                        </div>
+                        <div class="form-group">
+                            <label>Nombre del Jurista</label>
+                            <input type="text" id="nombreJurista" value="${this.state.nombreJurista}" placeholder="Nombre completo del jurista">
+                        </div>
+                        <div class="form-group">
+                            <label>Cargo</label>
+                            <input type="text" id="cargoJurista" value="${this.state.cargoJurista}">
+                        </div>
+                    </div>
+                `;
+            }
+            
+            renderDynamicSection(field, title, icon, isTextarea = false) {
+                const items = this.state[field];
+                return `
+                    <div class="form-section">
+                        <div class="section-header">
+                            <h3>${title}</h3>
+                            <span class="section-icon">${icon}</span>
+                        </div>
+                        <div class="dynamic-list">
+                            ${items.map((item, index) => `
+                                <div class="list-item">
+                                    ${isTextarea ? 
+                                        `<textarea data-field="${field}" data-index="${index}">${item}</textarea>` :
+                                        `<input type="text" data-field="${field}" data-index="${index}" value="${item}">`
+                                    }
+                                    <button class="btn-remove" onclick="app.removeItem('${field}', ${index})">×</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button class="btn-add" onclick="app.addItem('${field}')">
+                            <span>+</span> Agregar ${title.split(' ').pop()}
+                        </button>
+                    </div>
+                `;
+            }
+            
+            renderPreview() {
+                const fecha = new Date(this.state.fecha);
+                const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+                
+                return `
+                    <div class="document-preview">
+                        <table class="doc-header-table">
+                            <tr>
+                                <td class="doc-logo-cell">
+                                    <div class="doc-logo-placeholder">COPEXTEL</div>
+                                </td>
+                                <td class="doc-title-cell">
+                                    FILIAL COPEXTEL, SANTIAGO DE CUBA S.A.<br>
+                                    OFICINA ASESORIA JURÍDICA
+                                </td>
+                                <td class="doc-number-cell">
+                                    DICTAMEN LEGAL No ${this.state.dictamenNo}/2024
+                                </td>
+                            </tr>
+                        </table>
+                        
+                        <div class="doc-main-title">
+                            DICTAMEN LEGAL AL PROYECTO DE CONTRATO DE SERVICIOS TECNICOS CON EL TRABAJADOR POR CUENTA PROPIA ${this.state.nombreTrabajador.toUpperCase() || '[NOMBRE DEL TRABAJADOR]'}
+                        </div>
+                        
+                        ${this.state.hechosConsulta ? `
+                            <div class="doc-section-title">HECHOS EN CONSULTA</div>
+                            <div class="doc-content">${this.state.hechosConsulta}</div>
+                        ` : ''}
+                        
+                        ${this.state.documentosConsultados.some(d => d.trim()) ? `
+                            <div class="doc-section-title">DOCUMENTOS CONSULTADOS</div>
+                            <div class="doc-list">
+                                ${this.state.documentosConsultados.filter(d => d.trim()).map(doc => `
+                                    <div class="doc-list-item">• ${doc}</div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${this.state.normativas.some(n => n.trim()) ? `
+                            <div class="doc-list">
+                                ${this.state.normativas.filter(n => n.trim()).map(norma => `
+                                    <div class="doc-list-item" style="margin-left: 20px;">  ${norma}</div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${this.state.consideraciones.some(c => c.trim()) ? `
+                            <div class="doc-section-title">CONSIDERACIONES</div>
+                            ${this.state.consideraciones.filter(c => c.trim()).map(cons => `
+                                <div class="doc-content">${cons}</div>
+                            `).join('')}
+                        ` : ''}
+                        
+                        ${this.state.observaciones.filter(o => o.trim()).map(obs => `
+                            <div class="doc-content">${obs}</div>
+                        `).join('')}
+                        
+                        ${this.state.accionesRealizadas.some(a => a.trim()) ? `
+                            <div class="doc-section-title">ACCIONES REALIZADAS</div>
+                            <div class="doc-list">
+                                ${this.state.accionesRealizadas.filter(a => a.trim()).map(accion => `
+                                    <div class="doc-list-item">• ${accion}</div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${this.state.fundamentosLegales.some(f => f.trim()) ? `
+                            <div class="doc-section-title">FUNDAMENTOS LEGALES</div>
+                            <div class="doc-list">
+                                ${this.state.fundamentosLegales.filter(f => f.trim()).map(fund => `
+                                    <div class="doc-list-item">• ${fund}</div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${this.state.conclusiones ? `
+                            <div class="doc-section-title">CONCLUSIONES</div>
+                            <div class="doc-content">${this.state.conclusiones}</div>
+                        ` : ''}
+                        
+                        ${this.state.recomendaciones.some(r => r.trim()) ? `
+                            <div class="doc-section-title">RECOMENDACIONES</div>
+                            ${this.state.recomendaciones.filter(r => r.trim()).map(rec => `
+                                <div class="doc-content">${rec}</div>
+                            `).join('')}
+                        ` : ''}
+                        
+                        <div class="doc-signature">
+                            <div class="doc-content">
+                                Dada en ${this.state.lugarFecha}, a los ${fecha.getDate()} días del mes de ${meses[fecha.getMonth()]} de ${fecha.getFullYear()}. Año ${fecha.getFullYear() - 1959} de la Revolución.
+                            </div>
+                            
+                            <div class="doc-signature-line"></div>
+                            <div><strong>${this.state.nombreJurista || '[Nombre del Jurista]'}</strong></div>
+                            <div>${this.state.cargoJurista}</div>
+                            <div>Filial Copextel Santiago de Cuba S.A</div>
+                            <div>Corporación COPEXTEL, Sociedad Anónima</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            addItem(field) {
+                const current = this.state[field];
+                this.setState({ [field]: [...current, ''] });
+            }
+            
+            removeItem(field, index) {
+                const current = this.state[field];
+                this.setState({ [field]: current.filter((_, i) => i !== index) });
+            }
+            
+            attachEventListeners() {
+                document.addEventListener('input', (e) => {
+                    const target = e.target;
+                    
+                    // Campos simples
+                    if (target.id) {
+                        this.setState({ [target.id]: target.value });
+                    }
+                    
+                    // Campos de arrays
+                    if (target.dataset.field) {
+                        const field = target.dataset.field;
+                        const index = parseInt(target.dataset.index);
+                        const current = [...this.state[field]];
+                        current[index] = target.value;
+                        this.setState({ [field]: current });
+                    }
+                });
+            }
+        }
+        
+        // Inicializar aplicación
+        const app = new DictamenApp();
+    </script>
+</body>
+</html>
